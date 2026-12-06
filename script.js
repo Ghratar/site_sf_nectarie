@@ -258,7 +258,7 @@
   function initStagger() {
     const SELECTOR = [
       ".section__intro",
-      ".about__video",
+      ".video-figure",
       ".opinie__grid > .card",
       ".about__grid > .card",
       ".about__grid > .card .people-block",

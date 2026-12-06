@@ -1171,24 +1171,26 @@ body.nav-open { overflow: hidden; touch-action: none; }
   }
 }
 
-/* About video - reuses the .live-player frame from Sala webinar.
-   The YouTube iframe is injected by initVideo() on play. */
-.about__video {
+/* Video block (Despre noi, Evenimente) - reuses the .live-player
+   frame from Sala webinar. The YouTube iframe is injected by
+   initVideo() on play. */
+.video-figure {
   max-width: 820px;
-  margin: 0 auto var(--space-7);
+  margin: 0 auto;
 }
-.about__video .live-player { box-shadow: var(--shadow-md); }
-.about__video .live-poster { gap: clamp(var(--space-3), 2.4vw, var(--space-5)); }
-.about__video .live-poster__note {
+.video-figure + .about__grid { margin-top: var(--space-7); }
+.video-figure .live-player { box-shadow: var(--shadow-md); }
+.video-figure .live-poster { gap: clamp(var(--space-3), 2.4vw, var(--space-5)); }
+.video-figure .live-poster__note {
   font-size: clamp(1.0625rem, 3.4vw, 1.75rem);
   line-height: var(--leading-snug);
   text-wrap: balance;
 }
-.about__video .live-poster__play {
+.video-figure .live-poster__play {
   width: clamp(60px, 11vw, 84px);
   height: clamp(60px, 11vw, 84px);
 }
-.about__video-note {
+.video-figure__note {
   margin-top: var(--space-3);
   text-align: center;
   color: var(--color-ink-muted);
