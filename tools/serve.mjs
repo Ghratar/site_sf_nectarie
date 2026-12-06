@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// `node tools/serve.mjs dist` serves the published folder instead of the project root.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", process.argv[2] || "");
 const PORT = Number(process.env.PORT || 8765);
 
 const MIME = {

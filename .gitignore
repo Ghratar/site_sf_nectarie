@@ -4,6 +4,9 @@ Site/
 # Node
 node_modules/
 
+# Published folder, rebuilt by tools/dist.mjs (locally and on Cloudflare Pages)
+dist/
+
 # Local Claude Code workspace config
 .claude/
 

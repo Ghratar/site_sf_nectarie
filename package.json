@@ -4,7 +4,8 @@
   "description": "",
   "main": "script.js",
   "scripts": {
-    "build":   "node tools/minify.mjs",
+    "build":   "node tools/minify.mjs && node tools/dist.mjs",
+    "dist":    "node tools/dist.mjs",
     "images":  "node tools/optimize-images.mjs",
     "favicon": "node tools/favicon.mjs",
     "serve":   "node tools/serve.mjs",
