@@ -1235,7 +1235,12 @@ body.nav-open { overflow: hidden; touch-action: none; }
   margin: 0 auto;
 }
 .video-figure + .about__grid { margin-top: var(--space-7); }
-.video-figure .live-player { box-shadow: var(--shadow-md); }
+/* The poster image covers the whole frame here, so the frame keeps
+   only a flat colour: no forest photo is downloaded behind it. */
+.video-figure .live-player {
+  background: #2b2f24;
+  box-shadow: var(--shadow-md);
+}
 /* The poster is the video's own title card, so the play button sits
    in the bottom-left corner, clear of the lettering. The whole poster
    starts the video (initVideo listens on .live-poster). */
@@ -1326,9 +1331,11 @@ body.nav-open { overflow: hidden; touch-action: none; }
   position: relative;
   aspect-ratio: 16 / 9;
   width: 100%;
+  /* The photo sits under an 82% dark wash, so the 768px copy
+     (97 KB instead of 232 KB) looks the same at any frame size. */
   background:
     linear-gradient(rgba(43, 47, 36, 0.82), rgba(43, 47, 36, 0.82)),
-    url("images/forest-1280.webp") center / cover no-repeat;
+    url("images/forest-768.webp") center / cover no-repeat;
   border-radius: var(--radius-md);
   overflow: hidden;
 }
