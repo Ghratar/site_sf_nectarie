@@ -48,6 +48,10 @@
   --color-ink:          #2a2a2a;
   --color-ink-muted:    #5a5a52;
   --color-rule:         rgba(69, 79, 45, 0.18);
+  /* Edges of things people must find and click into (form fields,
+     small outline buttons): 4:1 on white, above the 3:1 WCAG asks
+     for. --color-rule stays for decorative card edges. */
+  --color-field-border: #7b8068;
 
   /* Color - brand */
   --color-primary:      #454F2D;   /* forest */
@@ -350,6 +354,11 @@ p strong { color: var(--color-primary); font-weight: 700; }
   #scroll-progress { display: none; }
 }
 
+/* `hidden` must win over component display rules (.btn and
+   .form__row set their own display, which would otherwise show a
+   hidden button or form row). */
+[hidden] { display: none !important; }
+
 /* Site header / nav ------------------------------------------- */
 .site-header {
   position: fixed;
@@ -612,7 +621,49 @@ body.nav-open { overflow: hidden; touch-action: none; }
    to the viewport edge between the mobile breakpoint and ~1080px,
    so compress link padding/typography a little in that band. */
 @media (min-width: 900px) and (max-width: 1079.98px) {
-  .site-nav a { padding: var(--space-2) 10px; font-size: 0.85rem; }
+  .site-nav ul { gap: var(--space-1); }
+  .site-nav a,
+  .site-header.is-scrolled .site-nav a { padding: var(--space-2) 8px; font-size: 0.82rem; }
+  .header-cta { padding: 6px var(--space-3); font-size: 0.8rem; }
+}
+
+/* Header action button -----------------------------------------
+   The one action that is always within reach: ask for a second
+   opinion. Sits after the menu on desktop. On phones it joins the
+   hamburger in the pill once the page has scrolled past the hero
+   (which has the same button), and hides under the open menu. */
+.header-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px var(--space-4);
+  background: var(--color-accent);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.3s var(--ease-soft);
+}
+.header-cta:hover { background: var(--color-accent-700); color: #fff; }
+@media (max-width: 899.98px) {
+  .header-cta {
+    display: none;
+    order: -1;
+    min-height: 40px;
+    margin-left: var(--space-1);
+  }
+  .site-header.is-scrolled .header-cta { display: inline-flex; }
+  .site-header.is-at-form .header-cta { display: none; }
+  body.nav-open .header-cta { visibility: hidden; }
+}
+/* Between the phone layout and ~1240px the menu, the button and the
+   social icons do not all fit in the pill; the icons are also in the
+   footer, so they give way here. */
+@media (min-width: 900px) and (max-width: 1239.98px) {
+  .site-header .site-nav__social { display: none; }
 }
 
 /* Social icons in the menu (markup commented out in HTML until
@@ -803,7 +854,7 @@ body.nav-open { overflow: hidden; touch-action: none; }
   width: 100%;
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
   transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
@@ -816,6 +867,20 @@ body.nav-open { overflow: hidden; touch-action: none; }
   box-shadow: 0 0 0 3px rgba(212, 165, 72, 0.35);
 }
 .form textarea { resize: vertical; min-height: 140px; }
+
+/* Help under a field, and the error that replaces doubt with a fix. */
+.form__hint { margin: 0; font-size: var(--text-sm); color: var(--color-ink-muted); }
+.form__error {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-error);
+}
+.form [aria-invalid="true"] {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+.form__consent .form__error { flex-basis: 100%; }
 
 .form__honeypot {
   position: absolute !important;
@@ -840,9 +905,11 @@ body.nav-open { overflow: hidden; touch-action: none; }
 /* GDPR consent checkbox - overrides the generic .form input sizing */
 .form__consent {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
+.form__consent label { flex: 1 1 0; min-width: 0; }
 .form__consent input[type="checkbox"] {
   width: 20px;
   height: 20px;
@@ -1562,8 +1629,52 @@ body.nav-open { overflow: hidden; touch-action: none; }
   color: var(--color-ink-muted);
 }
 
+.involve-card__hint { margin: 0; font-size: var(--text-sm); color: var(--color-ink-muted); }
+
+/* Association details (name, CIF, IBAN) with copy buttons */
+.org-details { margin: 0; width: 100%; }
+.org-details__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1) var(--space-5);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-rule);
+}
+.org-details dt {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.org-details dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-weight: 600;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.copy-btn {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition: background 0.3s var(--ease-soft), color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft);
+}
+.copy-btn:hover { background: rgba(69, 79, 45, 0.08); }
+.copy-btn.is-done { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+
 @media (min-width: 760px) {
   .involve__grid { grid-template-columns: 1fr 1fr; }
+  .org-details__row { grid-template-columns: 9rem 1fr; align-items: center; }
 }
 
 /* Gallery ----------------------------------------------------- */
@@ -1937,6 +2048,12 @@ body.nav-open { overflow: hidden; touch-action: none; }
     animation: none !important;
   }
   .section__title::after { width: 56px; transition: none; }
+
+  /* TONE DOWN: hero entrance - fade in place, no slide */
+  @keyframes hero-rise {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
 
   /* TONE DOWN: dove float - half the distance, half the period */
   @keyframes dove-float {

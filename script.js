@@ -7,8 +7,9 @@
      - initNavOnScroll
      - initReveal
      - initLightbox          (native <dialog>)
-     - initContactForm
+     - initContactForm       (Romanian inline validation, all forms)
      - initContactCategory   (CTA buttons preselect the form category)
+     - initCopyButtons       (copy CIF / IBAN)
      - initMap               (Google Maps loads only on request)
      - initTaxDeadline       (Formular 230 badge/note follow the calendar)
      - initBackToTop
@@ -281,6 +282,24 @@
 
 
   /* -----------------------------------------------------------
+     HEADER BUTTON - "Solicită o a doua opinie" in the header leads
+     to the contact form. While that form is on screen the button
+     has nothing left to offer, so on phones (where it floats over
+     the page) it steps aside.
+     ----------------------------------------------------------- */
+  function initHeaderCta() {
+    const header = document.getElementById("site-header");
+    const card = document.getElementById("scrie-ne");
+    if (!header || !card || !header.querySelector(".header-cta")) return;
+    if (!("IntersectionObserver" in window)) return;
+
+    new IntersectionObserver((entries) => {
+      entries.forEach((entry) => header.classList.toggle("is-at-form", entry.isIntersecting));
+    }, { rootMargin: "-20% 0px -20% 0px" }).observe(card);
+  }
+
+
+  /* -----------------------------------------------------------
      STAGGER - tag children inside .reveal sections so they
      animate in sequence when the section becomes visible.
      Run BEFORE initReveal so CSS picks up --stagger-i on first
@@ -350,9 +369,12 @@
       if (href && href.length > 1) linkMap.set(href.slice(1), a);
     });
 
+    // A section without a menu link of its own (Activitate, Galerie)
+    // can name the link that stands for it with data-nav-parent.
     function setActive(id) {
       links.forEach((a) => a.removeAttribute("aria-current"));
-      const active = linkMap.get(id);
+      const section = document.getElementById(id);
+      const active = linkMap.get(id) || linkMap.get((section && section.dataset.navParent) || "");
       if (active) active.setAttribute("aria-current", "true");
     }
 
@@ -465,18 +487,90 @@
 
 
   /* -----------------------------------------------------------
-     CONTACT FORM
+     CONTACT FORM - used by the contact, event sign-up and webinar
+     question forms (one per page, all with id="contact-form").
+
+     Validation messages are written here, in Romanian, under the
+     field they belong to: the browser's own bubbles follow the
+     browser's language and vanish after a few seconds. The markup
+     has no "novalidate", so with scripts off the browser still
+     checks the required fields; this script switches that off and
+     takes over.
      ----------------------------------------------------------- */
   function initContactForm() {
     const form   = document.getElementById("contact-form");
     const status = document.getElementById("contact-status");
     if (!form || !status) return;
 
+    form.noValidate = true;
+
+    const fields = () => [...form.querySelectorAll("input, select, textarea")].filter(
+      (el) => el.type !== "hidden" && !el.classList.contains("form__honeypot") && !el.closest("[hidden]")
+    );
+
+    function messageFor(el) {
+      const v = el.validity;
+      if (v.valid) return "";
+      if (v.valueMissing) {
+        if (el.type === "checkbox") return "Bifează această căsuță pentru a continua.";
+        if (el.tagName === "SELECT") return "Alege o opțiune din listă.";
+        return "Completează acest câmp.";
+      }
+      if (v.typeMismatch && el.type === "email") return "Scrie o adresă de email validă, de exemplu nume@exemplu.ro.";
+      return "Verifică acest câmp.";
+    }
+
+    function setError(el, text) {
+      const row = el.closest(".form__row") || el.parentElement;
+      const id = el.id + "-error";
+      let note = document.getElementById(id);
+      const described = (el.getAttribute("aria-describedby") || "").split(" ").filter((t) => t && t !== id);
+
+      if (!text) {
+        if (note) note.remove();
+        el.removeAttribute("aria-invalid");
+      } else {
+        if (!note) {
+          note = document.createElement("p");
+          note.id = id;
+          note.className = "form__error";
+          row.appendChild(note);
+        }
+        note.textContent = text;
+        el.setAttribute("aria-invalid", "true");
+        described.push(id);
+      }
+      if (described.length) el.setAttribute("aria-describedby", described.join(" "));
+      else el.removeAttribute("aria-describedby");
+    }
+
+    // Once a field has been flagged, re-check it as the visitor fixes it.
+    function recheck(e) {
+      const el = e.target;
+      if (el.getAttribute && el.getAttribute("aria-invalid") === "true") setError(el, messageFor(el));
+    }
+    form.addEventListener("input", recheck);
+    form.addEventListener("change", recheck);
+
+    function clearErrors() {
+      form.querySelectorAll('[aria-invalid="true"]').forEach((el) => setError(el, ""));
+    }
+    form.__clearErrors = clearErrors;
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      if (!form.checkValidity()) {
-        form.reportValidity();
+      let firstInvalid = null;
+      fields().forEach((el) => {
+        const text = messageFor(el);
+        setError(el, text);
+        if (text && !firstInvalid) firstInvalid = el;
+      });
+      if (firstInvalid) {
+        status.textContent = "Mai sunt câmpuri de completat. Le-am marcat mai sus.";
+        status.className = "form__status is-error";
+        status.setAttribute("role", "alert");
+        firstInvalid.focus();
         return;
       }
 
@@ -499,7 +593,7 @@
         const out = await res.json().catch(() => ({}));
 
         if (res.ok && out.success) {
-          status.textContent = "Mesajul a fost trimis cu succes. Vă mulțumim!";
+          status.textContent = form.dataset.success || "Mesajul a fost trimis. Îți mulțumim!";
           status.className = "form__status is-success";
           status.setAttribute("role", "status");
           form.reset();
@@ -534,16 +628,108 @@
   /* -----------------------------------------------------------
      CONTACT CATEGORY - buttons that lead to the contact form can
      carry data-category="..." so the visitor lands on a form that
-     already knows what they came for.
+     already knows what they came for, and data-message="..." to
+     start the message for them (only if they have not typed one).
+
+     From another page the category travels in the address:
+       index.html?solicitare=a-doua-opinie#scrie-ne
+
+     Some rows depend on the category:
+       data-show-for="Voluntariat"        shown only for it
+       data-hide-for="A|B|C"              hidden (and not required) for these
+     Without scripts the markup's own state applies: optional extras
+     stay hidden, consent rows stay visible and required.
      ----------------------------------------------------------- */
+  const CATEGORY_SLUGS = {
+    "a-doua-opinie": "A doua opinie medicală",
+    "voluntariat":   "Voluntariat",
+    "sustinere":     "Donații / susținere"
+  };
+
   function initContactCategory() {
     const select = document.getElementById("category");
     if (!select) return;
+    const form = select.form;
+    const message = form.querySelector("textarea");
+
+    function syncRows() {
+      const value = select.value;
+      form.querySelectorAll("[data-show-for], [data-hide-for]").forEach((row) => {
+        const show = row.dataset.showFor
+          ? row.dataset.showFor.split("|").includes(value)
+          : !row.dataset.hideFor.split("|").includes(value);
+        row.hidden = !show;
+        row.querySelectorAll("input, select, textarea").forEach((el) => {
+          if (el.dataset.wasRequired === undefined) el.dataset.wasRequired = String(el.required);
+          el.required = show && el.dataset.wasRequired === "true";
+          el.disabled = !show;          // a hidden field is not sent
+          if (!show) el.removeAttribute("aria-invalid");
+        });
+        if (!show) row.querySelectorAll(".form__error").forEach((note) => note.remove());
+      });
+    }
+
+    function choose(wanted, text) {
+      const match = [...select.options].find((o) => o.value === wanted);
+      if (!match) return;
+      select.value = wanted;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      if (text && message && !message.value.trim()) message.value = text;
+    }
+
+    select.addEventListener("change", syncRows);
+    // reset() restores the fields after this event, so sync on the next tick.
+    form.addEventListener("reset", () => window.setTimeout(() => {
+      if (form.__clearErrors) form.__clearErrors();
+      syncRows();
+    }, 0));
+    syncRows();
+
     document.querySelectorAll("a[data-category]").forEach((link) => {
-      link.addEventListener("click", () => {
-        const wanted = link.dataset.category;
-        const match = [...select.options].find((o) => o.value === wanted);
-        if (match) select.value = wanted;
+      link.addEventListener("click", () => choose(link.dataset.category, link.dataset.message));
+    });
+
+    const params = new URLSearchParams(location.search);
+    const wanted = CATEGORY_SLUGS[params.get("solicitare") || ""];
+    if (wanted) {
+      choose(wanted);
+      // The choice is in the form now; keep the address clean for sharing.
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  }
+
+
+  /* -----------------------------------------------------------
+     COPY BUTTONS - "Copiază" next to the association's CIF and
+     IBAN. The buttons are hidden in the markup and shown only
+     where the browser can actually copy.
+       <span data-copy-value="RO44...">RO44 ...</span>
+       <button data-copy hidden>Copiază</button>
+     ----------------------------------------------------------- */
+  function initCopyButtons() {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+    const live = document.querySelector("[data-copy-status]");
+
+    document.querySelectorAll("button[data-copy]").forEach((btn) => {
+      const source = btn.parentElement.querySelector("[data-copy-value]");
+      if (!source) return;
+      const label = btn.textContent;
+      btn.hidden = false;
+
+      btn.addEventListener("click", async () => {
+        const text = source.dataset.copyValue || source.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copiat";
+          btn.classList.add("is-done");
+          if (live) live.textContent = "Copiat: " + text;
+        } catch (_) {
+          btn.textContent = "Nu s-a putut copia";
+        }
+        window.setTimeout(() => {
+          btn.textContent = label;
+          btn.classList.remove("is-done");
+        }, 2200);
       });
     });
   }
@@ -612,6 +798,13 @@
      year for the previous year's income. The badge and note
      follow the calendar so the card never shows last year's
      dates. Without JS the HTML keeps a neutral, always-true text.
+
+     The PDF itself is issued by ANAF for one income year, written
+     on the card as data-tax230-year. The download is offered only
+     while that is the year being filed; otherwise the card offers
+     a "let me know" button instead of a form for a closed period.
+     When ANAF publishes the new form: replace the PDF in
+     documente/ and update data-tax230-year in index.html.
      ----------------------------------------------------------- */
   function initTaxDeadline() {
     const badge = document.querySelector("[data-tax230-badge]");
@@ -633,6 +826,22 @@
           `Formularul pentru veniturile realizate în ${y} se va putea depune la ANAF începând cu anul ${y + 1}, ` +
           `până la termenul-limită de 25 mai ${y + 1}.`;
     }
+
+    const card     = document.querySelector("[data-tax230]");
+    const download = document.querySelector("[data-tax230-download]");
+    const notify   = document.querySelector("[data-tax230-notify]");
+    const hint     = document.querySelector("[data-tax230-hint]");
+    if (!card || !download || !notify) return;
+
+    const pdfYear = parseInt(card.dataset.tax230Year, 10);
+    const current = open && pdfYear === y - 1;
+    const nextIncomeYear = open ? y - 1 : y;
+
+    download.hidden = !current;
+    if (hint) hint.hidden = !current;
+    notify.hidden = current;
+    notify.textContent = `Anunță-mă când apare formularul pentru ${nextIncomeYear}`;
+    notify.dataset.message = `Aș dori să fiu anunțat(ă) când apare Formularul 230 pentru veniturile din ${nextIncomeYear}.`;
   }
 
 
@@ -703,12 +912,14 @@
     initSmoothScroll();
     initScrollProgress();
     initNavOnScroll();
+    initHeaderCta();
     initStagger();      // tag children - must run before initReveal
     initReveal();
     initNavSpy();
     initLightbox();
     initContactForm();
     initContactCategory();
+    initCopyButtons();
     initMap();
     initVideo();
     initTaxDeadline();
