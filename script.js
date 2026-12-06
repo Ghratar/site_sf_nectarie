@@ -60,15 +60,37 @@
   // Smooth scroll is *gentle* navigation, not vestibular motion, so we
   // run it even when prefers-reduced-motion is on (WCAG allows this).
   // We just shorten the duration so the trip feels brisk.
+  //
+  // The visitor stays in control: scrolling, touching, clicking or
+  // pressing a navigation key during the trip stops it where it is.
+  const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Tab"]);
+  const TAKEOVER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"];
+  let stopActiveScroll = null;
+
   function smoothScrollTo(targetY, duration) {
+    if (stopActiveScroll) stopActiveScroll();
     duration = duration || 900;
     if (prefersReducedMotion) duration = Math.min(duration, 450);
     const startY = window.scrollY;
     const distance = targetY - startY;
     if (Math.abs(distance) < 4) { window.scrollTo(0, targetY); return; }
     let startTime = null;
+    let stopped = false;
+
+    function onTakeover(e) {
+      if (e.type === "keydown" && !SCROLL_KEYS.has(e.key)) return;
+      stop();
+    }
+    function stop() {
+      stopped = true;
+      TAKEOVER_EVENTS.forEach((type) => window.removeEventListener(type, onTakeover));
+      if (stopActiveScroll === stop) stopActiveScroll = null;
+    }
+    stopActiveScroll = stop;
+    TAKEOVER_EVENTS.forEach((type) => window.addEventListener(type, onTakeover, { passive: true }));
 
     function step(now) {
+      if (stopped) return;
       if (startTime === null) startTime = now;
       const t = Math.min((now - startTime) / duration, 1);
       // ease-in-out cubic
@@ -77,6 +99,7 @@
         : 1 - Math.pow(-2 * t + 2, 3) / 2;
       window.scrollTo(0, startY + distance * eased);
       if (t < 1) window.requestAnimationFrame(step);
+      else stop();
     }
     window.requestAnimationFrame(step);
   }
