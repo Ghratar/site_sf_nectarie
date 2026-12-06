@@ -258,6 +258,7 @@
   function initStagger() {
     const SELECTOR = [
       ".section__intro",
+      ".about__video",
       ".opinie__grid > .card",
       ".about__grid > .card",
       ".about__grid > .card .people-block",
@@ -545,6 +546,34 @@
 
 
   /* -----------------------------------------------------------
+     VIDEO - the YouTube player (privacy-enhanced domain) is only
+     requested after the visitor presses play. Markup:
+       <div class="live-player" data-video data-video-id="...">
+         ... <button data-video-play> ...
+     ----------------------------------------------------------- */
+  function initVideo() {
+    document.querySelectorAll("[data-video]").forEach((box) => {
+      const btn = box.querySelector("[data-video-play]");
+      const id = box.dataset.videoId || "";
+      if (!btn || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+
+      btn.addEventListener("click", () => {
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+        iframe.title = box.dataset.videoTitle || "Video";
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.setAttribute("allowfullscreen", "");
+        /* YouTube refuses to play embeds that arrive without a referrer. */
+        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        box.textContent = "";
+        box.appendChild(iframe);
+        iframe.focus({ preventScroll: true });
+      });
+    });
+  }
+
+
+  /* -----------------------------------------------------------
      TAX DEADLINE - Formularul 230 is filed until 25 May each
      year for the previous year's income. The badge and note
      follow the calendar so the card never shows last year's
@@ -606,6 +635,7 @@
     initContactForm();
     initContactCategory();
     initMap();
+    initVideo();
     initTaxDeadline();
     initBackToTop();
     clearLegacyConsent();
