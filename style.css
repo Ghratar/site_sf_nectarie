@@ -142,10 +142,17 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  /* JS handles the smooth scroll itself so we get a slow eased curve.
-     scroll-padding-top guarantees anchor-jumps (back/forward, deep links)
-     don't hide the section title under the floating header. */
-  scroll-padding-top: calc(var(--header-height) + var(--space-6));
+}
+
+/* JS handles the smooth scroll itself so we get a slow eased curve.
+   For plain anchor jumps (back/forward, deep links, links from another
+   page) the target keeps clear of the floating header through its own
+   scroll-margin. This used to be scroll-padding-top on <html>, but that
+   applies to everything the browser scrolls into view: opening a
+   <select> that sat in the top 108px of the screen made Chrome re-centre
+   it, so the page jumped several hundred pixels under the visitor. */
+:target {
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
 }
 
 body {
@@ -218,9 +225,14 @@ h1, h2, h3, h4 {
   margin: 0 0 var(--space-4);
   letter-spacing: 0.2px;
   text-wrap: balance;
+  /* Last resort for a word wider than the screen; the h1 size below
+     keeps it from being needed on real phones. */
+  overflow-wrap: break-word;
 }
 
-h1 { font-size: var(--text-3xl); }
+/* Scales down under ~445px so one long word ("confidențialitate")
+   still fits on a 320-360px phone instead of widening the page. */
+h1 { font-size: clamp(2rem, 9vw, var(--text-3xl)); }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
 h4 { font-size: var(--text-lg); }
@@ -911,11 +923,11 @@ body.nav-open { overflow: hidden; touch-action: none; }
 }
 .form__consent label { flex: 1 1 0; min-width: 0; }
 .form__consent input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
   padding: 0;
-  margin: 3px 0 0;
+  margin: 1px 0 0;
   accent-color: var(--color-primary);
   cursor: pointer;
 }
@@ -1428,6 +1440,7 @@ body.nav-open { overflow: hidden; touch-action: none; }
 .schedule__more {
   display: block;
   margin-top: var(--space-1);
+  padding-block: 3px;
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: var(--text-sm);
@@ -2073,6 +2086,7 @@ body.nav-open { overflow: hidden; touch-action: none; }
 @media print {
   .site-header, .site-footer, .skip-link, #scroll-progress, .no-print { display: none !important; }
   .stagger-child { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .hero__logo-wrap, .hero__tagline, .hero__cta, .hero__logo { animation: none !important; }
   .section__title::after { width: 56px; transition: none; }
   body { background: #fff; }
   .subpage main { padding-top: 0; }
