@@ -66,7 +66,12 @@
   --color-footer-bg:    #2b2f24;
   --color-footer-bg-2:  #394032;
   --color-footer-ink:   #e4e1d6;
-  --color-focus:        #d4a548;
+  /* Focus ring. The gold only reaches 2:1 on the cream/white
+     surfaces, so light surfaces use the dark gold and the dark ones
+     (header, hero, footer, video poster, lightbox) switch to the
+     light gold - see "Focus ring on dark surfaces" below. */
+  --color-focus:         #6E552D;
+  --color-focus-on-dark: #d4a548;
 
   /* Type */
   --font-serif: "Merriweather", Georgia, "Times New Roman", serif;
@@ -164,7 +169,9 @@ a {
   text-underline-offset: 3px;
   transition: color var(--dur-fast) var(--ease-out);
 }
-a:hover { color: var(--color-accent); }
+/* accent-700, not accent: accent is 4.49:1 on the cream page
+   background, just under the 4.5:1 minimum. */
+a:hover { color: var(--color-accent-700); }
 
 :focus { outline: none; }
 :focus-visible {
@@ -172,6 +179,16 @@ a:hover { color: var(--color-accent); }
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* Focus ring on dark surfaces */
+.site-header,
+.hero,
+.live-player,
+.lightbox,
+.site-footer { --color-focus: var(--color-focus-on-dark); }
+/* In-page links move focus to the target section (script.js) so
+   the next Tab continues from there. The section is not a control,
+   so it gets no ring. */
+[tabindex="-1"]:focus-visible { outline: none; }
 
 button,
 input,
@@ -311,6 +328,8 @@ p strong { color: var(--color-primary); font-weight: 700; }
 .skip-link:focus-visible {
   transform: translateY(0);
   color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: -6px;
 }
 
 /* Scroll progress --------------------------------------------- */
@@ -434,7 +453,15 @@ p strong { color: var(--color-primary); font-weight: 700; }
   .site-header.is-scrolled {
     padding: 4px;
   }
-  .nav-toggle { display: inline-flex; }
+  /* The overlay below is a positioned child of the header, so it
+     paints over any non-positioned sibling. The toggle has to be
+     positioned and stacked above it to stay visible and clickable
+     as the close button. */
+  .nav-toggle {
+    display: inline-flex;
+    position: relative;
+    z-index: 2;
+  }
 
   .site-nav {
     position: fixed;
@@ -443,7 +470,7 @@ p strong { color: var(--color-primary); font-weight: 700; }
     width: 100vw;
     height: 100vh;
     height: 100dvh;
-    z-index: 999;     /* below the header pill (1000) so toggle stays clickable */
+    z-index: 1;       /* under the toggle (2), inside the header's own stacking context */
     background: rgba(43, 47, 36, 0.97);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
@@ -452,11 +479,16 @@ p strong { color: var(--color-primary); font-weight: 700; }
     justify-content: center;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.4s var(--ease-soft);
+    /* visibility takes the closed menu's links out of the tab order
+       and the accessibility tree; it flips after the fade-out. */
+    visibility: hidden;
+    transition: opacity 0.4s var(--ease-soft), visibility 0s linear 0.4s;
   }
   .site-nav.is-open {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity 0.4s var(--ease-soft), visibility 0s;
   }
   .site-nav ul {
     flex-direction: column;
@@ -994,15 +1026,31 @@ body.nav-open { overflow: hidden; touch-action: none; }
 
 /* Hero -------------------------------------------------------- */
 .hero {
+  --hero-pad: var(--space-12);
+  --hero-overlap: 140px;   /* = the negative margin of #a-doua-opinie */
   position: relative;
   min-height: 100svh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
   isolation: isolate;
   overflow: hidden;
-  padding-block: var(--space-12);
+  padding-block: var(--hero-pad);
+}
+/* Vertical centring is done by two equal spacers instead of
+   justify-content, so the bottom one can have a minimum: together
+   with the padding it reserves the 140px strip that the next
+   section slides over. Content that sat in that strip was covered
+   by the section and its buttons could not be clicked. On tall
+   screens both spacers are equal and the content stays centred. */
+.hero::before,
+.hero::after {
+  content: "";
+  flex: 1 1 0;
+}
+.hero::after {
+  min-height: max(0px, calc(var(--hero-overlap) - var(--hero-pad)));
 }
 .hero__bg,
 .hero__bg img {
@@ -1030,8 +1078,9 @@ body.nav-open { overflow: hidden; touch-action: none; }
   gap: var(--space-5);
   max-width: 880px;
   padding-inline: var(--container-pad);
-  /* Sit above .hero::after (the cream mask at the bottom of the
-     hero) so the CTA is never obscured on short viewports. */
+  /* Own stacking level above the hero background and overlay. (The
+     next section's fade is kept off the CTA by the .hero::after
+     spacer above, not by this z-index.) */
   position: relative;
   z-index: 1;
 }
@@ -1118,7 +1167,7 @@ body.nav-open { overflow: hidden; touch-action: none; }
    100svh and pushes the CTA below the fold. Shrink content. */
 @media (max-height: 500px) {
   .hero {
-    padding-block: var(--space-4);
+    --hero-pad: var(--space-4);
     min-height: 100svh;
   }
   .hero__content { gap: var(--space-3); }
@@ -1652,7 +1701,8 @@ body.nav-open { overflow: hidden; touch-action: none; }
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease-out);
 }
-.site-footer a:not(.btn):hover { color: var(--color-accent); }
+/* light gold: the regular accent is under 3:1 on the dark footer */
+.site-footer a:not(.btn):hover { color: var(--color-focus-on-dark); }
 
 .site-footer__grid {
   display: grid;

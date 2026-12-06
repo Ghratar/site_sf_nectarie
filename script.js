@@ -188,11 +188,19 @@
     const nav    = document.getElementById("primary-nav");
     if (!toggle || !nav) return;
 
+    // Everything outside the header. While the full-screen menu is
+    // open these are made inert, so Tab and screen readers stay in
+    // the menu instead of wandering into the page hidden behind it.
+    const behind = [...document.body.children].filter(
+      (el) => !el.contains(toggle) && !["SCRIPT", "DIALOG"].includes(el.tagName)
+    );
+
     function setOpen(open) {
       toggle.setAttribute("aria-expanded", String(open));
       toggle.setAttribute("aria-label", open ? "Închide meniul" : "Deschide meniul");
       nav.classList.toggle("is-open", open);
       document.body.classList.toggle("nav-open", open);
+      behind.forEach((el) => { el.inert = open; });
     }
 
     toggle.addEventListener("click", () => {
