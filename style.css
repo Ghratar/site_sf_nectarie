@@ -1229,15 +1229,36 @@ body.nav-open { overflow: hidden; touch-action: none; }
 }
 .video-figure + .about__grid { margin-top: var(--space-7); }
 .video-figure .live-player { box-shadow: var(--shadow-md); }
-.video-figure .live-poster { gap: clamp(var(--space-3), 2.4vw, var(--space-5)); }
-.video-figure .live-poster__note {
-  font-size: clamp(1.0625rem, 3.4vw, 1.75rem);
-  line-height: var(--leading-snug);
-  text-wrap: balance;
+/* The poster is the video's own title card, so the play button sits
+   in the bottom-left corner, clear of the lettering. The whole poster
+   starts the video (initVideo listens on .live-poster). */
+.video-figure .live-poster {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: clamp(var(--space-2), 2.2vw, var(--space-5));
+  cursor: pointer;
 }
+.live-poster__image,
+.live-poster__image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.live-poster__image img { object-fit: cover; }
 .video-figure .live-poster__play {
-  width: clamp(60px, 11vw, 84px);
-  height: clamp(60px, 11vw, 84px);
+  position: relative;
+  width: clamp(44px, 9vw, 72px);
+  height: clamp(44px, 9vw, 72px);
+}
+.video-figure .live-poster__play svg {
+  width: 42%;
+  height: 42%;
+  margin-left: 6%;
+}
+.video-figure .live-poster:hover .live-poster__play {
+  transform: scale(1.08);
+  background: var(--color-accent-700);
 }
 .video-figure__note {
   margin-top: var(--space-3);

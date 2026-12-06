@@ -565,7 +565,10 @@
       const id = box.dataset.videoId || "";
       if (!btn || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
 
-      btn.addEventListener("click", () => {
+      /* The whole poster starts the video; the button stays the
+         keyboard and screen-reader control (its click bubbles here). */
+      const trigger = box.querySelector(".live-poster") || btn;
+      trigger.addEventListener("click", () => {
         const iframe = document.createElement("iframe");
         iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
         iframe.title = box.dataset.videoTitle || "Video";
