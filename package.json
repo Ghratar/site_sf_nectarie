@@ -8,6 +8,7 @@
     "dist":    "node tools/dist.mjs",
     "images":  "node tools/optimize-images.mjs",
     "favicon": "node tools/favicon.mjs",
+    "pdf":     "node tools/pdf.mjs",
     "serve":   "node tools/serve.mjs",
     "live":    "node tools/live.mjs"
   },

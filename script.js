@@ -637,6 +637,47 @@
 
 
   /* -----------------------------------------------------------
+     WEBINAR PROGRAMME - compares each session's date with today
+     and tags the ones that have passed ("încheiat") and the next
+     one ("Următorul"), so the list on the events page stays right
+     without an edit after every webinar. A session counts as
+     upcoming through its own day. Without JS the list is plain.
+     ----------------------------------------------------------- */
+  function initSchedule() {
+    const list = document.querySelector("[data-schedule]");
+    if (!list) return;
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const now = new Date();
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+    const tag = (item, text) => {
+      const el = document.createElement("span");
+      el.className = "schedule__state";
+      el.textContent = text;
+      item.appendChild(el);
+    };
+
+    let nextFound = false;
+    list.querySelectorAll("li").forEach((item) => {
+      const time = item.querySelector("time[datetime]");
+      // A break has no single day: data-ends holds its last day.
+      const day = item.dataset.ends || (time && time.getAttribute("datetime"));
+      if (!day) return;
+
+      if (day < today) {            // ISO dates sort as text
+        item.classList.add("is-past");
+        tag(item, "încheiat");
+      } else if (!nextFound && !item.dataset.ends) {
+        nextFound = true;
+        item.classList.add("is-next");
+        tag(item, "Următorul");
+      }
+    });
+  }
+
+
+  /* -----------------------------------------------------------
      LEGACY CLEANUP - the cookie banner was removed (the site sets
      no optional cookies), so drop the preference it used to store.
      ----------------------------------------------------------- */
@@ -671,6 +712,7 @@
     initMap();
     initVideo();
     initTaxDeadline();
+    initSchedule();
     initBackToTop();
     clearLegacyConsent();
     initCurrentYear();
